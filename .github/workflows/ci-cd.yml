@@ -1,0 +1,51 @@
+name: Node.js CI-CD Hands-on
+
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+jobs:
+  # 【CI：テストフェーズ】
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+    - name: 1. コードをクラウド環境にダウンロード
+      uses: actions/checkout@v4
+
+    - name: 2. Node.js環境を起動
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+
+    - name: 3. 依存関係のインストール
+      run: npm ci
+
+    - name: 4. 静的解析（Lint）でバグ予測
+      run: npm run lint
+
+    - name: 5. ユニットテストの実行
+      run: npm run test
+
+  # 【CD：自動公開フェーズ】
+  deploy:
+    needs: build-and-test # テストが成功したときだけ実行する
+    runs-on: ubuntu-latest
+    steps:
+    - name: 1. コードをクラウド環境にダウンロード
+      uses: actions/checkout@v4
+
+    - name: 2. 配信システムの設定初期化
+      uses: actions/configure-pages@v4
+
+    - name: 3. 成果物(index.html)のアップロード
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: '.'
+
+    - name: 4. インターネット上への公開を実行
+      uses: actions/deploy-pages@v4
